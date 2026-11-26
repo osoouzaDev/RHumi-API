@@ -292,8 +292,8 @@ O banco indisponível retorna **503** com `status: "degraded"`.
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| `POST` | `/api/auth/login` | Público | Login por e-mail/senha ou código do colaborador |
-| `POST` | `/api/auth/login/codigo` | Público | Login direto por código |
+| `POST` | `/api/auth/login` | Público | Login por e-mail/senha (login por código temporariamente indisponível) |
+| `POST` | `/api/auth/login/codigo` | Público | Temporariamente indisponível; retorna HTTP 503 |
 | `POST` | `/api/auth/refresh` | Público | Rotação do refresh token |
 | `POST` | `/api/auth/logout` | Público | Encerramento e revogação da sessão |
 | `GET` | `/api/auth/me` | Autenticado | Dados do usuário autenticado |
@@ -432,6 +432,8 @@ curl -X POST "http://localhost:3333/api/auth/login" \
 O mesmo endpoint aceita o campo `login` no lugar de `email`.
 
 ### Código do colaborador
+
+O login por código do colaborador está temporariamente indisponível e retorna HTTP 503.
 
 ```bash
 curl -X POST "http://localhost:3333/api/auth/login/codigo" \

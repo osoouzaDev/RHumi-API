@@ -6,9 +6,8 @@
  *     (mitiga timing attacks).
  *   - Emissão de access e refresh tokens via JWT (HS256).
  *   - Orquestração do fluxo de login / refresh / logout com o repositório de usuários.
- *   - Suporte a dois fluxos de autenticação:
- *       1. E-mail e senha: login com credenciais tradicionais cadastradas.
- *       2. Código do colaborador: login com código único do colaborador cadastrado.
+ *   - Autenticação por e-mail e senha; login por código do colaborador
+ *     temporariamente indisponível.
  *
  * Segurança:
  *   - Utiliza `crypto.scrypt` (NIST SP 800-132 recomendado para derivação
@@ -155,8 +154,7 @@ async function usuarioExisteEValidoParaLogin(
  */
 export const authService = {
     /**
-     * Fluxo principal de login: detecta se a credencial fornecida é
-     * por código do colaborador ou e-mail/login + senha, valida e emite tokens.
+     * Fluxo principal de login por e-mail/login + senha.
      */
     async autenticar(
         dto: LoginDTO | LoginEmailSenhaDTO | LoginCodigoDTO,
@@ -194,23 +192,10 @@ export const authService = {
     },
 
     /**
-     * Autenticação específica por código único do colaborador.
+     * O login por código do colaborador está temporariamente indisponível.
      */
-    async autenticarPorCodigo(dto: LoginCodigoDTO, metadata: SessionMetadata = {}): Promise<TokenResponse> {
-        const codigo = dto.codigo_colaborador?.trim();
-        if (!codigo || !/^\d{4}$/.test(codigo)) {
-            throw new AppError("O código do colaborador deve ter exatamente 4 dígitos.", 400);
-        }
-
-        const usuario = await usuariosRepositorio.buscarPorCodigoColaborador(codigo);
-        if (!usuario) {
-            throw new AppError("Credenciais inválidas.", 401);
-        }
-        if (!usuario.ativo) {
-            throw new AppError("Usuário inativo. Contate o administrador.", 403);
-        }
-
-        return emitirTokens(usuario, metadata);
+    async autenticarPorCodigo(_dto: LoginCodigoDTO, _metadata: SessionMetadata = {}): Promise<TokenResponse> {
+        throw new AppError("O login por código do colaborador está indisponível no momento.", 503);
     },
 
     /**

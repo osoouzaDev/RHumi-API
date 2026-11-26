@@ -113,7 +113,7 @@ function accessTokenFromRequest(req: Request): string | undefined {
 export const authController = {
     /**
      * `POST /api/auth/login`
-     * Valida credenciais (e-mail e senha OU código do colaborador) → emite tokens.
+     * Valida credenciais de e-mail e senha → emite tokens.
      */
     async login(
         req: Request,
@@ -132,7 +132,7 @@ export const authController = {
 
     /**
      * `POST /api/auth/login/codigo`
-     * Endpoint dedicado para login por código do colaborador.
+     * Endpoint temporariamente indisponível para login por código do colaborador.
      */
     async loginCodigo(
         req: Request,

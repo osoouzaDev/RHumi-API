@@ -4,7 +4,7 @@
  * Cobertura de testes:
  *  1. Validação de schemas Zod (e-mail+senha, código do colaborador, unificado).
  *  2. Autenticação por e-mail e senha (sucesso, senha inválida, inativo, inexistente).
- *  3. Autenticação por código do colaborador (sucesso, código inválido, inativo, desligado).
+ *  3. Indisponibilidade temporária da autenticação por código do colaborador.
  *  4. Emissão, validação e estrutura de tokens JWT (Bearer, claims, exp, jti).
  *  5. Renovação de tokens via Refresh Token (com suporte a usuários e colaboradores).
  *  6. Middleware de autenticação e proteção de rotas (TokenPayload, Bearer, 401/403).
@@ -371,64 +371,29 @@ async function main() {
         classificacao: "EMPLOYEE" as const,
     };
 
-    await runTest("Autentica com código de colaborador ativo e retorna tokens", async () => {
-        usuariosRepositorio.buscarPorCodigoColaborador = async (codigo: string) => {
-            if (codigo === "0042") return mockUsuarioCodigoAtivo;
-            return null;
+    await runTest("Rejeita temporariamente o login por código do colaborador (503)", async () => {
+        let lookupCalled = false;
+        usuariosRepositorio.buscarPorCodigoColaborador = async () => {
+            lookupCalled = true;
+            return mockUsuarioCodigoAtivo;
         };
 
-        const res = await authService.autenticar({
-            codigo_colaborador: "0042",
-        });
-
-        assert.ok(res.access_token, "access_token deve existir");
-        assert.ok(res.refresh_token, "refresh_token deve existir");
-        assert.equal(res.token_type, "Bearer");
-
-        const decoded = jwt.verify(res.access_token, env.jwtSecret) as any;
-        assert.equal(decoded.id, mockUsuarioCodigoAtivo.id);
-        assert.equal(decoded.userLogin, mockUsuarioCodigoAtivo.login);
-        assert.equal(decoded.classificacao, "EMPLOYEE");
-        assert.ok(decoded.jti);
-    });
-
-    await runTest("Rejeita autenticação com código de colaborador inexistente (401)", async () => {
-        usuariosRepositorio.buscarPorCodigoColaborador = async () => null;
+        const assertUnavailable = (error: unknown) => {
+            assert.ok(error instanceof AppError);
+            assert.equal(error.statusCode, 503);
+            assert.equal(error.message, "O login por código do colaborador está indisponível no momento.");
+            return true;
+        };
 
         await assert.rejects(
-            async () => {
-                await authService.autenticar({
-                    codigo_colaborador: "9999",
-                });
-            },
-            (err: any) => {
-                assert.ok(err instanceof AppError);
-                assert.equal(err.statusCode, 401);
-                assert.equal(err.message, "Credenciais inválidas.");
-                return true;
-            }
+            () => authService.autenticar({ codigo_colaborador: "0042" }),
+            assertUnavailable
         );
-    });
-
-    await runTest("Rejeita autenticação com código de usuário inativo (403)", async () => {
-        usuariosRepositorio.buscarPorCodigoColaborador = async () => ({
-            ...mockUsuarioCodigoAtivo,
-            ativo: false,
-        });
-
         await assert.rejects(
-            async () => {
-                await authService.autenticar({
-                    codigo_colaborador: "0042",
-                });
-            },
-            (err: any) => {
-                assert.ok(err instanceof AppError);
-                assert.equal(err.statusCode, 403);
-                assert.equal(err.message, "Usuário inativo. Contate o administrador.");
-                return true;
-            }
+            () => authService.autenticarPorCodigo({ codigo_colaborador: "0042" }),
+            assertUnavailable
         );
+        assert.equal(lookupCalled, false);
     });
 
     // --------------------------------------------------------------------------
@@ -436,13 +401,17 @@ async function main() {
     // --------------------------------------------------------------------------
     console.log("\n4. Renovação de Tokens (Refresh Token)");
 
-    await runTest("Renova access token válido para usuário autenticado por código", async () => {
-        usuariosRepositorio.buscarPorCodigoColaborador = async () => mockUsuarioCodigoAtivo;
+    await runTest("Renova access token válido para colaborador autenticado por e-mail", async () => {
+        usuariosRepositorio.buscarPorLogin = async () => ({
+            ...mockUsuarioCodigoAtivo,
+            senha_hash: mockSenhaHash,
+        });
         usuariosRepositorio.buscarPorId = async () => mockUsuarioCodigoAtivo;
 
-        const authRes = await authService.autenticarPorCodigo({
-            codigo_colaborador: "0042",
-        });
+        const authRes = await authService.autenticarPorEmail(
+            mockUsuarioCodigoAtivo.email,
+            mockSenhaValida,
+        );
 
         const refreshRes = await authService.renovarToken({
             refresh_token: authRes.refresh_token,
