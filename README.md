@@ -129,7 +129,7 @@ Copy-Item .env.example .env
 ```dotenv
 NODE_ENV=development
 PORT=3333
-CORS_ALLOWED_ORIGINS=http://localhost:4200
+CORS_ALLOWED_ORIGINS=http://localhost:4200,https://rhumi.vercel.app
 
 JWT_SECRET=uma-chave-longa-de-pelo-menos-32-caracteres
 PASSWORD_PEPPER=um-pepper-longo-de-pelo-menos-32-caracteres
@@ -165,7 +165,7 @@ Quando `DATABASE_URL` estiver definida, ela tem prioridade sobre os parâmetros 
 |---|---|---|
 | `PORT` | Porta HTTP | `8000` |
 | `NODE_ENV` | Ambiente da aplicação | `development` |
-| `CORS_ALLOWED_ORIGINS` | Origens separadas por vírgula | — |
+| `CORS_ALLOWED_ORIGINS` | Origens separadas por vírgula | Frontend RHumi em produção e origens locais no desenvolvimento |
 | `LOG_LEVEL` | Nível de log Pino | `info` |
 | `JWT_SECRET` | Chave para assinatura dos JWT | Obrigatória |
 | `PASSWORD_PEPPER` | Pepper aplicado ao armazenamento de senhas | Obrigatório |

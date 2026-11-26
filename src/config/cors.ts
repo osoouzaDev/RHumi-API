@@ -2,7 +2,7 @@ import type { CorsOptions } from "cors";
 import { env } from "./env.js";
 
 const defaultAllowOrigins = env.isProduction
-    ? []
+    ? ["https://rhumi.vercel.app"]
     : [
         "http://localhost:3000",
         "http://localhost:3001",
