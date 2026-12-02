@@ -132,7 +132,7 @@ export const authController = {
 
     /**
      * `POST /api/auth/login/codigo`
-     * Endpoint temporariamente indisponível para login por código do colaborador.
+     * Valida o código do colaborador e emite tokens de sessão.
      */
     async loginCodigo(
         req: Request,

@@ -371,29 +371,42 @@ async function main() {
         classificacao: "EMPLOYEE" as const,
     };
 
-    await runTest("Rejeita temporariamente o login por código do colaborador (503)", async () => {
-        let lookupCalled = false;
-        usuariosRepositorio.buscarPorCodigoColaborador = async () => {
-            lookupCalled = true;
+    await runTest("Autentica colaborador ativo por código e retorna tokens", async () => {
+        let codigoConsultado = "";
+        usuariosRepositorio.buscarPorCodigoColaborador = async (codigo: string) => {
+            codigoConsultado = codigo;
             return mockUsuarioCodigoAtivo;
         };
 
-        const assertUnavailable = (error: unknown) => {
-            assert.ok(error instanceof AppError);
-            assert.equal(error.statusCode, 503);
-            assert.equal(error.message, "O login por código do colaborador está indisponível no momento.");
-            return true;
-        };
+        const res = await authService.autenticar({ codigo_colaborador: "0042" });
+        const decoded = jwt.verify(res.access_token, env.jwtSecret) as any;
 
+        assert.equal(codigoConsultado, "0042");
+        assert.ok(res.access_token);
+        assert.ok(res.refresh_token);
+        assert.equal(res.token_type, "Bearer");
+        assert.equal(decoded.id, mockUsuarioCodigoAtivo.id);
+        assert.equal(decoded.classificacao, "EMPLOYEE");
+
+        const dedicatedRes = await authService.autenticarPorCodigo({ codigo_colaborador: "0042" });
+        assert.ok(dedicatedRes.access_token);
+    });
+
+    await runTest("Rejeita código inexistente ou usuário inativo (401)", async () => {
+        usuariosRepositorio.buscarPorCodigoColaborador = async () => null;
         await assert.rejects(
-            () => authService.autenticar({ codigo_colaborador: "0042" }),
-            assertUnavailable
+            () => authService.autenticarPorCodigo({ codigo_colaborador: "9999" }),
+            (error: unknown) => error instanceof AppError && error.statusCode === 401
         );
+
+        usuariosRepositorio.buscarPorCodigoColaborador = async () => ({
+            ...mockUsuarioCodigoAtivo,
+            ativo: false,
+        });
         await assert.rejects(
             () => authService.autenticarPorCodigo({ codigo_colaborador: "0042" }),
-            assertUnavailable
+            (error: unknown) => error instanceof AppError && error.statusCode === 401
         );
-        assert.equal(lookupCalled, false);
     });
 
     // --------------------------------------------------------------------------

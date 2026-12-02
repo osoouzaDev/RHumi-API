@@ -262,6 +262,7 @@ export const usuariosRepositorio = {
                 LEFT JOIN usuario_colaborador uc
                     ON (uc.id_usuario = u.id OR LOWER(uc.email) = LOWER(u.email))
                 WHERE u.codigo_colaborador = $1
+                  AND u.ativo = TRUE
                 ORDER BY u.created_at DESC
                 LIMIT 1
             `,

@@ -6,8 +6,7 @@
  *     (mitiga timing attacks).
  *   - Emissão de access e refresh tokens via JWT (HS256).
  *   - Orquestração do fluxo de login / refresh / logout com o repositório de usuários.
- *   - Autenticação por e-mail e senha; login por código do colaborador
- *     temporariamente indisponível.
+ *   - Autenticação por e-mail e senha ou código do colaborador.
  *
  * Segurança:
  *   - Utiliza `crypto.scrypt` (NIST SP 800-132 recomendado para derivação
@@ -192,10 +191,17 @@ export const authService = {
     },
 
     /**
-     * O login por código do colaborador está temporariamente indisponível.
+     * Autenticação específica por código do colaborador.
      */
-    async autenticarPorCodigo(_dto: LoginCodigoDTO, _metadata: SessionMetadata = {}): Promise<TokenResponse> {
-        throw new AppError("O login por código do colaborador está indisponível no momento.", 503);
+    async autenticarPorCodigo(
+        dto: LoginCodigoDTO,
+        metadata: SessionMetadata = {},
+    ): Promise<TokenResponse> {
+        const usuario = await usuariosRepositorio.buscarPorCodigoColaborador(dto.codigo_colaborador);
+        if (!usuario || !usuario.ativo) {
+            throw new AppError("Código do colaborador inválido.", 401);
+        }
+        return emitirTokens(usuario, metadata);
     },
 
     /**

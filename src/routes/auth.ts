@@ -14,6 +14,7 @@ import { validate } from "../middlewares/validate.js";
 import { loginSchema, loginCodigoSchema, refreshTokenSchema } from "../modules/auth/dto.js";
 import { authController } from "../modules/auth/controller.js";
 import { autenticarToken } from "../middlewares/auth.js";
+import { loginLimiter } from "../config/rateLimit.js";
 
 /**
  * Instância do Router do Express para o sub-domínio de autenticação.
@@ -28,6 +29,7 @@ export const authRouter = Router();
  */
 authRouter.post(
     "/api/auth/login",
+    loginLimiter,
     validate({ body: loginSchema }),
     authController.login
 );
@@ -38,6 +40,7 @@ authRouter.post(
  */
 authRouter.post(
     "/api/auth/login/codigo",
+    loginLimiter,
     validate({ body: loginCodigoSchema }),
     authController.loginCodigo
 );
